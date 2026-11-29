@@ -1,23 +1,31 @@
-import { launch, Page } from "puppeteer-core";
-import chrome from "chrome-aws-lambda";
-let _page: Page | null;
+import chromium from "@sparticuz/chromium";
+import puppeteer, { type Browser } from "puppeteer-core";
 
-async function getPage() {
-  if (_page) return _page;
-  const options = {
-    args: chrome.args,
-    executablePath: await chrome.executablePath,
-    headless: chrome.headless,
-  };
-  const browser = await launch(options);
-  _page = await browser.newPage();
-  return _page;
+let browserPromise: Promise<Browser> | null = null;
+
+// Reuse one browser across warm invocations; relaunch if it has died.
+async function getBrowser(): Promise<Browser> {
+  if (browserPromise) {
+    const browser = await browserPromise.catch(() => null);
+    if (browser?.connected) return browser;
+  }
+  browserPromise = (async () =>
+    puppeteer.launch({
+      args: await puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }),
+      executablePath: await chromium.executablePath(),
+      headless: "shell",
+    }))();
+  return browserPromise;
 }
 
-export async function getScreenshot(url, width, height) {
-  const page = await getPage();
-  await page.goto(url);
-  await page.setViewport({ width: Number(width) || 1280, height: Number(height) || 720, deviceScaleFactor: 2 });
-  const file = await page.screenshot();
-  return file;
+export async function getScreenshot(url: string, width: number, height: number): Promise<Uint8Array> {
+  const browser = await getBrowser();
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width, height, deviceScaleFactor: 2 });
+    await page.goto(url, { waitUntil: "networkidle2", timeout: 30_000 });
+    return await page.screenshot({ type: "png" });
+  } finally {
+    await page.close().catch(() => {});
+  }
 }
