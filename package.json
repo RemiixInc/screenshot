@@ -1,16 +1,23 @@
 {
   "name": "screenshot",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "private": true,
   "description": "Serverless API to take screenshots of websites with Puppeteer.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
-    "chrome-aws-lambda": "^10.1.0",
-    "puppeteer-core": "13.1.2",
-    "express": "^4.18.2"
+    "@sparticuz/chromium": "158.0.0",
+    "puppeteer-core": "25.19.0"
   },
   "devDependencies": {
-    "typescript": "^5.2.2"
+    "@types/node": "^24.0.0",
+    "@vercel/node": "^34.0.0",
+    "typescript": "^5.9.0"
   },
   "engines": {
-    "node": "20.x"
+    "node": "24.x"
   }
 }
